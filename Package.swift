@@ -37,9 +37,9 @@ let package = Package(
             traits: [
                 .trait(name: "LEB128", condition: .when(traits: ["Coder"])),
                 .trait(name: "Serializer", condition: .when(traits: ["Coder"])),
+                .trait(name: "Parser", condition: .when(traits: ["Coder"])),
             ]
         ),
-        .package(url: "https://github.com/rule-codes/binary-parser", branch: "main"),
         .package(url: "https://github.com/rule-codes/coder", branch: "main"),
         .package(url: "https://github.com/rule-codes/cursor", branch: "main"),
         .package(
@@ -64,7 +64,7 @@ let package = Package(
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Binary Parseable", package: "binary-parser"),
+                .product(name: "Binary Parseable", package: "binary", condition: .when(traits: ["Coder"])),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Cursor", package: "cursor"),
                 .product(name: "Parser", package: "parser"),
@@ -78,7 +78,7 @@ let package = Package(
                 .target(name: "RFC 4291"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "ASCII", package: "ascii"),
-                .product(name: "Binary Parseable", package: "binary-parser"),
+                .product(name: "Binary Parseable", package: "binary", condition: .when(traits: ["Coder"])),
                 .product(name: "Coder", package: "coder"),
                 .product(name: "Cursor", package: "cursor"),
                 .product(name: "Parser", package: "parser"),
