@@ -112,7 +112,7 @@ extension IETF.RFC.`4291`.IPv6.Address {
 
             var value: UInt16 = 0
             for code in part {
-                guard let nibble = code.hexValue else {
+                guard let nibble = ASCII.Hexadecimal.value(code) else {
                     throw Error.invalidCharacter(input, code: code)
                 }
                 value = value * 16 + UInt16(nibble)
@@ -140,7 +140,7 @@ extension IETF.RFC.`4291`.IPv6.Address {
                 }
                 var value: UInt16 = 0
                 for code in part {
-                    guard let digit = code.hexValue, digit <= 9 else {
+                    guard let digit = ASCII.Hexadecimal.value(code), digit <= 9 else {
                         throw Error.invalidCharacter(input, code: code)
                     }
                     value = value * 10 + UInt16(digit)

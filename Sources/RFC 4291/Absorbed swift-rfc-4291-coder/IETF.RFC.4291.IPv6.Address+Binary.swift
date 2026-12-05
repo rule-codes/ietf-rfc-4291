@@ -1,6 +1,6 @@
 #if Coder
     public import Binary
-    public import Binary_Parseable
+    public import Binary_Parser
     public import Byte
 
     extension IETF.RFC.`4291`.IPv6.Address: Binary.Serializable {

@@ -1,7 +1,7 @@
 #if Coder
     import ASCII
     import Binary
-    import Binary_Parseable
+    import Binary_Parser
     import Byte
     import Coder
     import Cursor
@@ -166,7 +166,7 @@
         func `an address writes its fully expanded text`() {
             let address = IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1)
             #expect(String(decoding: address.serialized, as: UTF8.self) == "2001:0db8:0000:0000:0000:0000:0000:0001")
-            #expect(address.asciiCodes.count == 39)
+            #expect(address.codes.count == 39)
         }
 
         @Test
