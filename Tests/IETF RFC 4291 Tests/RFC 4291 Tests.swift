@@ -1,10 +1,8 @@
 import Byte
-import RFC_4291
+import IETF_RFC_4291
 import Testing
 
-@Suite
-struct `RFC 4291 Tests` {
-}
+enum `RFC 4291 Tests` {}
 
 extension `RFC 4291 Tests` {
     @Suite struct `Address Tests` {}

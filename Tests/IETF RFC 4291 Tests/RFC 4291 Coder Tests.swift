@@ -6,13 +6,11 @@
     import Coder
     import Cursor
     import Parser
-    import RFC_4291
+    import IETF_RFC_4291
     import Serializer
     import Testing
 
-    @Suite
-    struct `RFC 4291 Coder Tests` {
-    }
+    enum `RFC 4291 Coder Tests` {}
 
     extension `RFC 4291 Coder Tests` {
         @Suite struct `Address Coder Tests` {}

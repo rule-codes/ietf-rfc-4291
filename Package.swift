@@ -13,8 +13,8 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "RFC 4291",
-            targets: ["RFC 4291"]
+            name: "IETF RFC 4291",
+            targets: ["IETF RFC 4291"]
         )
     ],
     traits: [
@@ -59,7 +59,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 4291",
+            name: "IETF RFC 4291",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "ASCII", package: "ascii"),
@@ -73,9 +73,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 4291 Tests",
+            name: "IETF RFC 4291 Tests",
             dependencies: [
-                .target(name: "RFC 4291"),
+                .target(name: "IETF RFC 4291"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Binary Parser", package: "binary"),
