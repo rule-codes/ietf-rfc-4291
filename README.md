@@ -1,6 +1,6 @@
 # ietf-rfc-4291
 
-Use this package when you need to read, store, compare or classify an IPv6 address, from its text or its 16 octets. Start from `IETF.RFC.`4291`.IPv6.Address`. For the short canonical text form, with the longest run of zero groups compressed, use ietf-rfc-5952. For one namespace that also covers scoped addresses, use swift-ipv6-standard.
+Use this package when you need to read, store, compare or classify an IPv6 address, from its text or its 16 octets. Start from `IETF.RFC.`4291`.IPv6.Address`. For the short canonical text form, with the longest run of zero groups compressed, use ietf-rfc-5952. For one namespace that also covers scoped addresses, use ietf-rfc-4291.
 
 ## Laws
 
