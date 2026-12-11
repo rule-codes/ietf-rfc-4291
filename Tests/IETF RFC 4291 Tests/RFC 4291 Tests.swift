@@ -248,9 +248,7 @@ extension `RFC 4291 Tests`.`Prefix Tests` {
 
     @Test
     func `a prefix length that is not a multiple of 8 cuts inside a group`() {
-        // 0x1234 = 0001 0010 0011 0100; 37 bits keep 5 bits of the third group: 0001 0 -> 0x1000.
         #expect(Self.address.prefix(37) == IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0x1000, 0, 0, 0, 0, 0))
-        // fe80::/10 keeps the link-local prefix bits of 0xfebf.
         #expect(IETF.RFC.`4291`.IPv6.Address(0xfebf, 1, 2, 3, 4, 5, 6, 7).prefix(10) == IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 0))
     }
 

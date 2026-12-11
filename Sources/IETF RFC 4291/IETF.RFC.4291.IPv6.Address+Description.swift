@@ -1,12 +1,5 @@
 extension IETF.RFC.`4291`.IPv6.Address: CustomStringConvertible {
 
-    /// The address as text in the canonical form of RFC 5952 section 4.
-    ///
-    /// Each 16-bit field is written in lowercase hexadecimal without leading zeros. The longest
-    /// run of two or more zero fields is written as `::`; when two runs are equally long, the first
-    /// one is. So `2001:0db8:0001:0002:0000:0000:0000:0000` is written `2001:db8:1:2::`.
-    ///
-    /// This form needs no trait. The Coder trait adds serializers for the other text forms.
     public var description: String {
         let fields = [
             segments.0, segments.1, segments.2, segments.3,
