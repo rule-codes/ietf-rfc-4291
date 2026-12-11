@@ -26,21 +26,21 @@
 
         @Test
         func `reads a compressed address and stops at the first foreign byte`() throws {
-            var input: ArraySlice<Byte> = "2001:db8::1]:8080"
+            var input = [Byte](utf8: "2001:db8::1]:8080")[...]
             #expect(try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input) == IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1))
             #expect(input.first == Byte(bitPattern: 0x5D))
         }
 
         @Test
         func `reads the IPv4-mixed form`() throws {
-            var input: ArraySlice<Byte> = "::ffff:192.168.1.1"
+            var input = [Byte](utf8: "::ffff:192.168.1.1")[...]
             #expect(try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input) == IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0xffff, 0xc0a8, 0x0101))
             #expect(input.isEmpty)
         }
 
         @Test
         func `rejects a malformed address and restores the cursor`() {
-            var input: ArraySlice<Byte> = "2001::db8::1 rest"
+            var input = [Byte](utf8: "2001::db8::1 rest")[...]
             #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.multipleCompressions("2001::db8::1")) {
                 try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input)
             }
@@ -49,7 +49,7 @@
 
         @Test
         func `rejects empty input`() {
-            var input: ArraySlice<Byte> = ""
+            var input = [Byte](utf8: "")[...]
             #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.empty) {
                 try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input)
             }
@@ -58,12 +58,12 @@
         @Test
         func `serializes the fully expanded form (RFC 4291 section 2.2.1)`() throws {
             let address = IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1)
-            #expect(try IETF.RFC.`4291`.IPv6.Address.coder.serialize(address) == "2001:0db8:0000:0000:0000:0000:0000:0001")
+            #expect(try IETF.RFC.`4291`.IPv6.Address.coder.serialize(address) == [Byte](utf8: "2001:0db8:0000:0000:0000:0000:0000:0001"))
         }
 
         @Test
         func `round-trips through decoding and encoding`() throws {
-            var input: ArraySlice<Byte> = "fe80::1"
+            var input = [Byte](utf8: "fe80::1")[...]
             let address = try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input)
             var reread: ArraySlice<Byte> = try IETF.RFC.`4291`.IPv6.Address.coder.serialize(address)[...]
             #expect(try IETF.RFC.`4291`.IPv6.Address.coder.parse(&reread) == address)
