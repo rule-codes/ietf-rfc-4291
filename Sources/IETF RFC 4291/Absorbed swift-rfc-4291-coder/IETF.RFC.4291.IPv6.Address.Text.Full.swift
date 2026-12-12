@@ -19,15 +19,16 @@
             _ address: IETF.RFC.`4291`.IPv6.Address,
             into buffer: inout [ASCII.Code]
         ) {
-            let s = address.segments
-            let segments: [UInt16] = [s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7]
             buffer.reserveCapacity(39)
+            Self.write(address) { buffer.append($0) }
+        }
 
-            for (index, segment) in segments.enumerated() {
-                if index > 0 {
-                    buffer.append(ASCII.Code.colon)
-                }
-
+        static func write(
+            _ address: IETF.RFC.`4291`.IPv6.Address,
+            _ append: (ASCII.Code) -> Void
+        ) {
+            let s = address.segments
+            func group(_ segment: UInt16) {
                 var shift: UInt16 = 12
                 while true {
                     let nibble = UInt8((segment >> shift) & 0xF)
@@ -35,11 +36,23 @@
                         nibble < 10
                         ? ASCII.Code(ASCII.Code.`0`.underlying &+ nibble)
                         : ASCII.Code(ASCII.Code.a.underlying &+ (nibble &- 10))
-                    buffer.append(code)
+                    append(code)
                     if shift == 0 { break }
                     shift &-= 4
                 }
             }
+            func separated(_ segment: UInt16) {
+                append(ASCII.Code.colon)
+                group(segment)
+            }
+            group(s.0)
+            separated(s.1)
+            separated(s.2)
+            separated(s.3)
+            separated(s.4)
+            separated(s.5)
+            separated(s.6)
+            separated(s.7)
         }
     }
 

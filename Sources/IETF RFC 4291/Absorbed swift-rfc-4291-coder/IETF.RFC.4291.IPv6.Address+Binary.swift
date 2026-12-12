@@ -10,15 +10,24 @@
             into buffer: inout Buffer
         ) where Buffer.Element == Byte {
             let s = address.segments
-            for segment in [s.0, s.1, s.2, s.3, s.4, s.5, s.6, s.7] {
+            func append(_ segment: UInt16) {
                 buffer.append(Byte(bitPattern: UInt8(truncatingIfNeeded: segment >> 8)))
                 buffer.append(Byte(bitPattern: UInt8(truncatingIfNeeded: segment)))
             }
+            append(s.0)
+            append(s.1)
+            append(s.2)
+            append(s.3)
+            append(s.4)
+            append(s.5)
+            append(s.6)
+            append(s.7)
         }
     }
 
     extension IETF.RFC.`4291`.IPv6.Address: Binary.Parseable {
 
+        @inlinable
         public static func parse<Source: RangeReplaceableCollection>(
             from source: inout Source
         ) throws(Binary.Parse.Failure) -> IETF.RFC.`4291`.IPv6.Address

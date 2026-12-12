@@ -9,9 +9,7 @@
             _ address: borrowing IETF.RFC.`4291`.IPv6.Address,
             into buffer: inout Buffer
         ) where Buffer.Element == ASCII.Code {
-            var codes: [ASCII.Code] = []
-            IETF.RFC.`4291`.IPv6.Address.Text.Full().serialize(address, into: &codes)
-            buffer.append(contentsOf: codes)
+            IETF.RFC.`4291`.IPv6.Address.Text.Full.write(copy address) { buffer.append($0) }
         }
     }
 #endif

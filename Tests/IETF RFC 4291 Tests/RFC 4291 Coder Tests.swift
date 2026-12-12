@@ -48,6 +48,16 @@
         }
 
         @Test
+        func `rejects a run longer than any address and restores the cursor`() {
+            let text = "1111:2222:3333:4444:5555:6666:7777:8888:9999:aaaa"
+            var input = [Byte](utf8: text)[...]
+            #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.self) {
+                try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input)
+            }
+            #expect(input.count == text.utf8.count)
+        }
+
+        @Test
         func `rejects empty input`() {
             var input = [Byte](utf8: "")[...]
             #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.empty) {
