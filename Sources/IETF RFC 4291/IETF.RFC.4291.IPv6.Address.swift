@@ -1,4 +1,4 @@
-import ASCII
+public import ASCII
 public import Byte
 
 extension IETF.RFC.`4291`.IPv6 {
@@ -20,6 +20,7 @@ extension IETF.RFC.`4291`.IPv6 {
             self.segments = (s0, s1, s2, s3, s4, s5, s6, s7)
         }
 
+        @usableFromInline
         init(
             __unchecked: Void,
             _ s0: UInt16,
@@ -38,6 +39,7 @@ extension IETF.RFC.`4291`.IPv6 {
 
 extension IETF.RFC.`4291`.IPv6.Address {
 
+    @inlinable
     public init<Bytes: Swift::Collection>(binary bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
         guard bytes.count == 16 else {
@@ -68,159 +70,139 @@ extension IETF.RFC.`4291`.IPv6.Address {
 
 extension IETF.RFC.`4291`.IPv6.Address {
 
+    @inlinable
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
         guard !bytes.isEmpty else { throw Error.empty }
 
-        let input = String(decoding: bytes.lazy.map({ $0.bitPattern }), as: UTF8.self)
-
-        var arr: [ASCII.Code] = []
-        do throws(ASCII.Code.Error) {
-            for byte in bytes {
-                try arr.append(ASCII.Code(byte))
-            }
-        } catch {
-            throw Error.invalidFormat(input)
+        func input() -> String {
+            String(decoding: bytes.lazy.map({ $0.bitPattern }), as: UTF8.self)
         }
 
-        var doubleColonPosition: Int? = nil
-        var prevColonIndex: Int? = nil
+        func text(_ range: Range<Bytes.Index>) -> String {
+            String(decoding: bytes[range].lazy.map({ $0.bitPattern }), as: UTF8.self)
+        }
 
-        for index in arr.indices {
-            if arr[index] == ASCII.Code.colon {
-                if let prevIdx = prevColonIndex {
+        for byte in bytes where byte.bitPattern >= 0x80 {
+            throw Error.invalidFormat(input())
+        }
 
-                    if doubleColonPosition != nil {
-                        throw Error.multipleCompressions(input)
+        let colon = ASCII.Code.colon.underlying
+        let period = ASCII.Code.period.underlying
+
+        var compression: Bytes.Index? = nil
+        var lastColon: Bytes.Index? = nil
+        var hasPeriod = false
+        var previousColon: Bytes.Index? = nil
+        var index = bytes.startIndex
+        while index != bytes.endIndex {
+            let byte = bytes[index].bitPattern
+            if byte == colon {
+                if let previous = previousColon {
+                    if compression != nil {
+                        throw Error.multipleCompressions(input())
                     }
-
-                    doubleColonPosition = prevIdx
+                    compression = previous
                 }
-                prevColonIndex = index
+                previousColon = index
+                lastColon = index
             } else {
-                prevColonIndex = nil
+                previousColon = nil
+                if byte == period { hasPeriod = true }
             }
+            index = bytes.index(after: index)
         }
 
-        func parseSegment(_ part: Swift::ArraySlice<ASCII.Code>) throws(Error) -> UInt16 {
-            guard !part.isEmpty else {
-                throw Error.invalidFormat(input)
-            }
-            if part.count > 4 {
-                throw Error.invalidSegment(String(decoding: part.lazy.map({ $0.underlying }), as: UTF8.self))
-            }
-
-            var value: UInt16 = 0
-            for code in part {
-                guard let nibble = ASCII.Hexadecimal.value(code) else {
-                    throw Error.invalidCharacter(input, code: code)
-                }
-                value = value * 16 + UInt16(nibble)
-            }
-            return value
+        func invalidCharacter(_ byte: Byte) -> IETF.RFC.`4291`.IPv6.Address.Error {
+            .invalidCharacter(input(), code: ASCII.Code(unchecked: byte))
         }
 
-        func parseSegments(_ slice: Swift::ArraySlice<ASCII.Code>) throws(Error) -> [UInt16] {
-            var segments: [UInt16] = []
-            var start = slice.startIndex
-
-            for index in slice.indices where slice[index] == ASCII.Code.colon {
-                try segments.append(parseSegment(slice[start..<index]))
-                start = slice.index(after: index)
-            }
-            try segments.append(parseSegment(slice[start...]))
-
-            return segments
-        }
-
-        func parseIPv4Tail(_ slice: Swift::ArraySlice<ASCII.Code>) throws(Error) -> [UInt16] {
-            func parseOctet(_ part: Swift::ArraySlice<ASCII.Code>) throws(Error) -> UInt16 {
-                guard !part.isEmpty, part.count <= 3 else {
-                    throw Error.invalidFormat(input)
-                }
-                var value: UInt16 = 0
-                for code in part {
-                    guard let digit = ASCII.Hexadecimal.value(code), digit <= 9 else {
-                        throw Error.invalidCharacter(input, code: code)
+        func groups(_ range: Range<Bytes.Index>, into result: inout Groups) throws(Error) {
+            var start = range.lowerBound
+            var cursor = range.lowerBound
+            while true {
+                let end = cursor == range.upperBound
+                if end || bytes[cursor].bitPattern == colon {
+                    let part = start..<cursor
+                    guard !part.isEmpty else { throw Error.invalidFormat(input()) }
+                    guard bytes.distance(from: part.lowerBound, to: part.upperBound) <= 4 else {
+                        throw Error.invalidSegment(text(part))
                     }
-                    value = value * 10 + UInt16(digit)
+                    var value: UInt16 = 0
+                    for byte in bytes[part] {
+                        guard let nibble = ASCII.Hexadecimal.value(ASCII.Code(unchecked: byte)) else {
+                            throw invalidCharacter(byte)
+                        }
+                        value = value * 16 + UInt16(nibble)
+                    }
+                    result.append(value)
+                    if end { return }
+                    start = bytes.index(after: cursor)
                 }
-                guard value <= 255 else {
-                    throw Error.invalidSegment(String(decoding: part.lazy.map({ $0.underlying }), as: UTF8.self))
-                }
-                return value
+                cursor = bytes.index(after: cursor)
             }
-
-            var octets: [UInt16] = []
-            var start = slice.startIndex
-            for index in slice.indices where slice[index] == ASCII.Code.period {
-                try octets.append(parseOctet(slice[start..<index]))
-                start = slice.index(after: index)
-            }
-            try octets.append(parseOctet(slice[start...]))
-
-            guard octets.count == 4 else {
-                throw Error.invalidFormat(input)
-            }
-            return [(octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]]
         }
 
-        var ipv4Tail: [UInt16] = []
-        var hexEnd = arr.endIndex
-        if arr.contains(ASCII.Code.period) {
-            guard let lastColon = arr.lastIndex(of: ASCII.Code.colon) else {
-                throw Error.invalidFormat(input)
+        var tail = Groups()
+        var hexEnd = bytes.endIndex
+        if hasPeriod {
+            guard let lastColon else { throw Error.invalidFormat(input()) }
+            var octets = Groups()
+            var start = bytes.index(after: lastColon)
+            var cursor = start
+            while true {
+                let end = cursor == bytes.endIndex
+                if end || bytes[cursor].bitPattern == period {
+                    let part = start..<cursor
+                    guard !part.isEmpty, bytes.distance(from: part.lowerBound, to: part.upperBound) <= 3 else {
+                        throw Error.invalidFormat(input())
+                    }
+                    var value: UInt16 = 0
+                    for byte in bytes[part] {
+                        guard let digit = ASCII.Hexadecimal.value(ASCII.Code(unchecked: byte)), digit <= 9 else {
+                            throw invalidCharacter(byte)
+                        }
+                        value = value * 10 + UInt16(digit)
+                    }
+                    guard value <= 255 else { throw Error.invalidSegment(text(part)) }
+                    octets.append(value)
+                    if end { break }
+                    start = bytes.index(after: cursor)
+                }
+                cursor = bytes.index(after: cursor)
             }
-            let tailStart = arr.index(after: lastColon)
-            ipv4Tail = try parseIPv4Tail(arr[tailStart...])
+            guard octets.count == 4 else { throw Error.invalidFormat(input()) }
+            tail.append((octets.values[0] << 8) | octets.values[1])
+            tail.append((octets.values[2] << 8) | octets.values[3])
             hexEnd = lastColon
         }
-        let hexPart = arr[arr.startIndex..<hexEnd]
 
-        var segments: [UInt16]
-
-        if let dcPos = doubleColonPosition {
-
-            let beforeDC = hexPart[hexPart.startIndex..<dcPos]
-            let afterDCStart = Swift::min(hexPart.index(dcPos, offsetBy: 2), hexPart.endIndex)
-            let afterDC = hexPart[afterDCStart..<hexPart.endIndex]
-
-            let beforeSegments = beforeDC.isEmpty ? [] : try parseSegments(beforeDC)
-            let afterSegments = afterDC.isEmpty ? [] : try parseSegments(afterDC)
-
-            let totalSegments = beforeSegments.count + afterSegments.count + ipv4Tail.count
-            let zerosNeeded = 8 - totalSegments
-
-            guard zerosNeeded > 0 else {
-                throw Error.tooManySegments(input)
+        var segments = Groups()
+        if let compression {
+            var before = Groups()
+            var after = Groups()
+            if bytes.startIndex < compression {
+                try groups(bytes.startIndex..<compression, into: &before)
             }
-
-            segments =
-                beforeSegments + Swift::Array(repeating: 0, count: zerosNeeded) + afterSegments
-                + ipv4Tail
+            let afterStart = Swift::min(bytes.index(compression, offsetBy: 2), hexEnd)
+            if afterStart < hexEnd {
+                try groups(afterStart..<hexEnd, into: &after)
+            }
+            let zeros = 8 - (before.count + after.count + tail.count)
+            guard zeros > 0 else { throw Error.tooManySegments(input()) }
+            segments.append(contentsOf: before)
+            for _ in 0..<zeros { segments.append(0) }
+            segments.append(contentsOf: after)
         } else {
-
-            segments = try parseSegments(hexPart) + ipv4Tail
+            try groups(bytes.startIndex..<hexEnd, into: &segments)
         }
+        segments.append(contentsOf: tail)
 
-        guard segments.count >= 8 else {
-            throw Error.tooFewSegments(input)
-        }
-        guard segments.count <= 8 else {
-            throw Error.tooManySegments(input)
-        }
+        guard segments.count >= 8 else { throw Error.tooFewSegments(input()) }
+        guard segments.count <= 8 else { throw Error.tooManySegments(input()) }
 
-        self.init(
-            __unchecked: (),
-            segments[0],
-            segments[1],
-            segments[2],
-            segments[3],
-            segments[4],
-            segments[5],
-            segments[6],
-            segments[7]
-        )
+        let s = segments.values
+        self.init(__unchecked: (), s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7])
     }
 }
 
