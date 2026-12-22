@@ -83,12 +83,21 @@
                 Address.Text.IPv4Mixed().serialize(address, into: &codes)
                 Benchmark.consume(codes.count)
             }
-            Self.record("IETF.RFC.`4291`.IPv6.Address.serialize(_:into:)", expected: 0) {
+            Self.record(
+                "IETF.RFC.`4291`.IPv6.Address.serialize(_: IETF.RFC.`4291`.IPv6.Address, into: inout Buffer) where Buffer.Element == ASCII.Code, Buffer: RangeReplaceableCollection",
+                expected: 0
+            ) {
                 codes.removeAll(keepingCapacity: true)
                 Address.serialize(address, into: &codes)
+                Benchmark.consume(codes.count)
+            }
+            Self.record(
+                "IETF.RFC.`4291`.IPv6.Address.serialize(_: IETF.RFC.`4291`.IPv6.Address, into: inout Buffer) where Buffer.Element == Byte, Buffer: RangeReplaceableCollection",
+                expected: 0
+            ) {
                 bytes.removeAll(keepingCapacity: true)
                 Address.serialize(address, into: &bytes)
-                Benchmark.consume(codes.count + bytes.count)
+                Benchmark.consume(bytes.count)
             }
             Self.record("Serializer::Serializing.full", expected: 0) {
                 let serializer: Address.Text.Full = .full
