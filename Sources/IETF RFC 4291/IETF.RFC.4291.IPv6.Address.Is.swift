@@ -47,3 +47,6 @@ extension IETF.RFC.`4291`.IPv6.Address.Is {
         !unspecified && !loopback && !multicast && !linkLocal && !uniqueLocal
     }
 }
+
+extension IETF.RFC.`4291`.IPv6.Address.Is: Swift.Equatable {}
+extension IETF.RFC.`4291`.IPv6.Address.Is: Swift.Hashable {}

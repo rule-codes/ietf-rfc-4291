@@ -2,7 +2,7 @@ public import ASCII
 
 extension IETF.RFC.`4291`.IPv6.Address {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
         case empty
         case invalidCharacter(_ value: String, code: ASCII.Code)
         case invalidFormat(_ value: String)
@@ -39,3 +39,5 @@ extension IETF.RFC.`4291`.IPv6.Address.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`4291`.IPv6.Address.Error: Swift.Hashable {}

@@ -13,12 +13,6 @@ extension IETF.RFC.`4291`.IPv6.Prefix {
 
 extension IETF.RFC.`4291`.IPv6.Prefix.Length: Hashable {}
 
-extension IETF.RFC.`4291`.IPv6.Prefix.Length: Comparable {
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.bits < rhs.bits
-    }
-}
-
 extension IETF.RFC.`4291`.IPv6.Prefix.Length: ExpressibleByIntegerLiteral {
 
     public init(integerLiteral value: UInt8) {
