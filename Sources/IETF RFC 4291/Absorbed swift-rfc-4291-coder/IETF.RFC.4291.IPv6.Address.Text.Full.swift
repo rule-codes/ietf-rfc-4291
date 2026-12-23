@@ -60,4 +60,8 @@
 
         public static var full: IETF.RFC.`4291`.IPv6.Address.Text.Full { .init() }
     }
+
+    extension IETF.RFC.`4291`.IPv6.Address.Text.Full: Swift.Sendable {}
+    extension IETF.RFC.`4291`.IPv6.Address.Text.Full: Swift.Equatable {}
+    extension IETF.RFC.`4291`.IPv6.Address.Text.Full: Swift.Hashable {}
 #endif

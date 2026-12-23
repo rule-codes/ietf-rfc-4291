@@ -78,4 +78,8 @@
 
         public static var ipv4Mixed: IETF.RFC.`4291`.IPv6.Address.Text.IPv4Mixed { .init() }
     }
+
+    extension IETF.RFC.`4291`.IPv6.Address.Text.IPv4Mixed: Swift.Sendable {}
+    extension IETF.RFC.`4291`.IPv6.Address.Text.IPv4Mixed: Swift.Equatable {}
+    extension IETF.RFC.`4291`.IPv6.Address.Text.IPv4Mixed: Swift.Hashable {}
 #endif
