@@ -1,5 +1,6 @@
 #if Coder
     public import ASCII
+    public import ASCII_Grammar
     import Serializer
 
     extension IETF.RFC.`4291`.IPv6.Address.Text {
