@@ -1,0 +1,30 @@
+[
+  {
+    "place": "Sources/IETF RFC 4291/Absorbed swift-rfc-4291-coder/IETF.RFC.4291.IPv6.Address+Binary.swift parse index",
+    "digest": "6d403635b2b616f0-3da1c0b90e683a5c",
+    "claim": "safe",
+    "reason": "guard source.count >= 16 in the same function throws for a shorter source, and source is not written between that guard and removeFirst(16), so there are always sixteen elements to remove.",
+    "writer": 9657
+  },
+  {
+    "place": "Sources/IETF RFC 4291/Absorbed swift-rfc-4291-coder/IETF.RFC.4291.IPv6.Address.Text.Run.swift subscript index",
+    "digest": "f65c28c0460ec2dd-50d9cca1ec360c5f",
+    "claim": "safe",
+    "reason": "Run is not public. Its only reader is the coder's parse, which hands it on to be walked from startIndex, 0, up to endIndex, count. append(_:) alone writes count, and its guard count < 45 keeps it at most the 45 elements of storage.",
+    "writer": 9657
+  },
+  {
+    "place": "Sources/IETF RFC 4291/IETF.RFC.4291.IPv6.Address.Field.swift append call",
+    "digest": "628f96d391f3ff7c-01a76e23e3bcf1e7",
+    "claim": "safe",
+    "reason": "byte.bitPattern & 0x7F in the argument is at most 0x7F, and ASCII.Code accepts every value below 0x80.",
+    "writer": 9657
+  },
+  {
+    "place": "Sources/IETF RFC 4291/IETF.RFC.4291.IPv6.Prefix.Length.swift init precondition",
+    "digest": "d0776f026cbcd481-abb9342b7e07ec2a",
+    "claim": "precondition",
+    "reason": "ExpressibleByIntegerLiteral fixes this signature: init(integerLiteral:) can neither fail nor return nothing, and no prefix is longer than 128 bits. A length that is not known beforehand goes through init(_:), which returns nil. The test 'the literal 129 stops the process' holds the boundary.",
+    "writer": 9657
+  }
+]
