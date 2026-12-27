@@ -63,14 +63,26 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "ASCII", package: "ascii"),
-                .product(name: "ASCII Grammar", package: "ascii"),
+                .product(
+                    name: "ASCII Grammar",
+                    package: "ascii",
+                    condition: .when(traits: ["Coder"])
+                ),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Binary Parser", package: "binary"),
-                .product(name: "Coder", package: "coder"),
-                .product(name: "Cursor", package: "cursor"),
-                .product(name: "Parser", package: "parser"),
-                .product(name: "Serializer", package: "serializer"),
-                .product(name: "Binary", package: "binary"),
+                .product(
+                    name: "Binary Parser",
+                    package: "binary",
+                    condition: .when(traits: ["Coder"])
+                ),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["Coder"])),
+                .product(name: "Cursor", package: "cursor", condition: .when(traits: ["Coder"])),
+                .product(name: "Parser", package: "parser", condition: .when(traits: ["Coder"])),
+                .product(
+                    name: "Serializer",
+                    package: "serializer",
+                    condition: .when(traits: ["Coder"])
+                ),
+                .product(name: "Binary", package: "binary", condition: .when(traits: ["Coder"])),
             ]
         ),
         .testTarget(
@@ -79,13 +91,25 @@ let package = Package(
                 .target(name: "IETF RFC 4291"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "ASCII", package: "ascii"),
-                .product(name: "ASCII Grammar", package: "ascii"),
-                .product(name: "Binary Parser", package: "binary"),
-                .product(name: "Coder", package: "coder"),
-                .product(name: "Cursor", package: "cursor"),
-                .product(name: "Parser", package: "parser"),
-                .product(name: "Serializer", package: "serializer"),
-                .product(name: "Binary", package: "binary"),
+                .product(
+                    name: "ASCII Grammar",
+                    package: "ascii",
+                    condition: .when(traits: ["Coder"])
+                ),
+                .product(
+                    name: "Binary Parser",
+                    package: "binary",
+                    condition: .when(traits: ["Coder"])
+                ),
+                .product(name: "Coder", package: "coder", condition: .when(traits: ["Coder"])),
+                .product(name: "Cursor", package: "cursor", condition: .when(traits: ["Coder"])),
+                .product(name: "Parser", package: "parser", condition: .when(traits: ["Coder"])),
+                .product(
+                    name: "Serializer",
+                    package: "serializer",
+                    condition: .when(traits: ["Coder"])
+                ),
+                .product(name: "Binary", package: "binary", condition: .when(traits: ["Coder"])),
             ]
         ),
     ],
