@@ -19,9 +19,6 @@
     extension IETF.RFC.`4291`.IPv6.Address.Text.Run: RandomAccessCollection {
 
         @inlinable
-        static var capacity: Int { 45 }
-
-        @inlinable
         var startIndex: Int { 0 }
 
         @inlinable
@@ -31,9 +28,11 @@
         subscript(position: Int) -> Byte { storage[position] }
 
         @inlinable
-        mutating func append(_ byte: Byte) {
+        mutating func append(_ byte: Byte) -> Bool {
+            guard count < 45 else { return false }
             storage[count] = byte
             count += 1
+            return true
         }
     }
 #endif

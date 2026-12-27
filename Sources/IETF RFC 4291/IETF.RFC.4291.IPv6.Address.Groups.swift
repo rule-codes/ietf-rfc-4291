@@ -20,13 +20,17 @@ extension IETF.RFC.`4291`.IPv6.Address.Groups {
 
     @inlinable
     mutating func append(_ value: UInt16) {
-        if count < 8 { values[count] = value }
-        count += 1
+        if count < 8 {
+            values[count] = value
+            count += 1
+        } else {
+            count = 9
+        }
     }
 
     @inlinable
     mutating func append(contentsOf other: Self) {
-        for index in 0..<Swift::min(other.count, 8) { append(other.values[index]) }
-        count += Swift::max(other.count - 8, 0)
+        for index in other.values.indices where index < other.count { append(other.values[index]) }
+        if other.count > 8 { count = 9 }
     }
 }

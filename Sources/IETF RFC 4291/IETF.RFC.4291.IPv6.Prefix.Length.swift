@@ -5,8 +5,8 @@ extension IETF.RFC.`4291`.IPv6.Prefix {
         public let bits: UInt8
 
         public init?<Bits: BinaryInteger>(_ bits: Bits) {
-            guard bits >= 0, bits <= 128 else { return nil }
-            self.bits = UInt8(bits)
+            guard let bits = UInt8(exactly: bits), bits <= 128 else { return nil }
+            self.bits = bits
         }
     }
 }

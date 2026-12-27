@@ -59,6 +59,29 @@
         }
 
         @Test
+        func `a run longer than any address is quoted whole in its error`() {
+            let text = "1111:2222:3333:4444:5555:6666:7777:8888:9999:aaaa"
+            var input = [Byte](utf8: text + " rest")[...]
+            #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.tooManySegments(text)) {
+                try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input)
+            }
+            #expect(input.count == text.utf8.count + 5)
+        }
+
+        @Test
+        func `reads the longest address, 45 characters, and quotes 46 whole`() throws {
+            let text = "ffff:ffff:ffff:ffff:ffff:ffff:255.255.255.255"
+            var input = [Byte](utf8: text)[...]
+            let ones = IETF.RFC.`4291`.IPv6.Address(0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff)
+            #expect(try IETF.RFC.`4291`.IPv6.Address.coder.parse(&input) == ones)
+            #expect(input.isEmpty)
+            var longer = [Byte](utf8: text + "5")[...]
+            #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidFormat(text + "5")) {
+                try IETF.RFC.`4291`.IPv6.Address.coder.parse(&longer)
+            }
+        }
+
+        @Test
         func `rejects empty input`() {
             var input = [Byte](utf8: "")[...]
             #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.empty) {
@@ -121,6 +144,14 @@
         }
 
         @Test
+        func `parsing exactly sixteen octets leaves nothing`() throws {
+            let original = IETF.RFC.`4291`.IPv6.Address(0xAABB, 0xCCDD, 0xEEFF, 0x1122, 0x3344, 0x5566, 0x7788, 0x99AA)
+            var source: [Byte] = original.bytes
+            #expect(try IETF.RFC.`4291`.IPv6.Address.parse(from: &source) == original)
+            #expect(source.isEmpty)
+        }
+
+        @Test
         func `parsing from fewer than sixteen octets is refused`() {
             var source: [Byte] = [Byte](repeating: Byte(bitPattern: 0), count: 4)
             #expect(throws: Binary.Parse.Failure.insufficient(needed: 16)) {
@@ -143,6 +174,20 @@
             var mixed: [ASCII.Code] = []
             IETF.RFC.`4291`.IPv6.Address.serialize(IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0xffff, 0xc0a8, 0x0101), into: &mixed, serializer: .ipv4Mixed)
             #expect(String(decoding: mixed.map(\.byte), as: UTF8.self) == "0:0:0:0:0:ffff:192.168.1.1")
+        }
+
+        @Test
+        func `the IPv4-mixed text form drops leading zeros and keeps inner ones`() {
+            var mixed: [ASCII.Code] = []
+            IETF.RFC.`4291`.IPv6.Address.serialize(IETF.RFC.`4291`.IPv6.Address(0xabcd, 0x0f09, 0x00a0, 9, 0x1000, 0, 0x0063, 0x64ff), into: &mixed, serializer: .ipv4Mixed)
+            #expect(String(decoding: mixed.map(\.byte), as: UTF8.self) == "abcd:f09:a0:9:1000:0:0.99.100.255")
+        }
+
+        @Test
+        func `the full text form writes every hexadecimal digit in lower case`() {
+            var full: [ASCII.Code] = []
+            IETF.RFC.`4291`.IPv6.Address.serialize(IETF.RFC.`4291`.IPv6.Address(0x0123, 0x4567, 0x89ab, 0xcdef, 0, 0xffff, 9, 0xa), into: &full, serializer: .full)
+            #expect(String(decoding: full.map(\.byte), as: UTF8.self) == "0123:4567:89ab:cdef:0000:ffff:0009:000a")
         }
 
         @Test

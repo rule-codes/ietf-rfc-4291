@@ -24,6 +24,10 @@
             let head: [UInt16] = [s.0, s.1, s.2, s.3, s.4, s.5]
             buffer.reserveCapacity(45)
 
+            func append(_ code: ASCII.Code?) {
+                if let code { buffer.append(code) }
+            }
+
             func appendHex(_ value: UInt16) {
                 if value == 0 {
                     buffer.append(ASCII.Code.`0`)
@@ -35,11 +39,7 @@
                     let nibble = UInt8((value >> shift) & 0xF)
                     if started || nibble != 0 {
                         started = true
-                        let code =
-                            nibble < 10
-                            ? ASCII.Code(ASCII.Code.`0`.underlying &+ nibble)
-                            : ASCII.Code(ASCII.Code.a.underlying &+ (nibble &- 10))
-                        buffer.append(code)
+                        append(ASCII.Hexadecimal.code(nibble, case: .lower))
                     }
                     if shift == 0 { break }
                     shift &-= 4
@@ -48,12 +48,12 @@
 
             func appendDecimal(_ value: UInt8) {
                 if value >= 100 {
-                    buffer.append(ASCII.Code(ASCII.Code.`0`.underlying &+ value / 100))
+                    append(ASCII.Decimal.code(value / 100))
                 }
                 if value >= 10 {
-                    buffer.append(ASCII.Code(ASCII.Code.`0`.underlying &+ (value / 10) % 10))
+                    append(ASCII.Decimal.code(value / 10 % 10))
                 }
-                buffer.append(ASCII.Code(ASCII.Code.`0`.underlying &+ value % 10))
+                append(ASCII.Decimal.code(value % 10))
             }
 
             for (index, segment) in head.enumerated() {

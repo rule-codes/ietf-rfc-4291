@@ -45,15 +45,18 @@ extension IETF.RFC.`4291`.IPv6.Address {
         guard bytes.count == 16 else {
             throw .invalidFormat("Expected 16 bytes, got \(bytes.count)")
         }
-        var iterator = bytes.makeIterator()
+        var octets = bytes.makeIterator()
+        self.init(octets: &octets)
+    }
 
+    @inlinable
+    init<Octets: Swift::IteratorProtocol>(octets: inout Octets) where Octets.Element == Byte {
         func next16() -> UInt16 {
-            guard let high = iterator.next(), let low = iterator.next() else {
-                preconditionFailure("The byte count was checked to be 16 before iterating")
+            var bits: UInt16 = 0
+            if let high = octets.next(), let low = octets.next() {
+                bits = UInt16(high.bitPattern) << 8 | UInt16(low.bitPattern)
             }
-            let hi = UInt16(high.bitPattern)
-            let lo = UInt16(low.bitPattern)
-            return (hi << 8) | lo
+            return bits
         }
         self.init(
             next16(),
@@ -79,123 +82,119 @@ extension IETF.RFC.`4291`.IPv6.Address {
             String(decoding: bytes.lazy.map({ $0.bitPattern }), as: UTF8.self)
         }
 
-        func text(_ range: Range<Bytes.Index>) -> String {
-            String(decoding: bytes[range].lazy.map({ $0.bitPattern }), as: UTF8.self)
-        }
-
-        for byte in bytes where byte.bitPattern >= 0x80 {
-            throw Error.invalidFormat(input())
+        func text(_ field: Field) -> String {
+            String(
+                decoding: bytes.enumerated().lazy
+                    .filter({ $0.offset >= field.start && $0.offset < field.start &+ field.count })
+                    .map({ $0.element.bitPattern }),
+                as: UTF8.self
+            )
         }
 
         let colon = ASCII.Code.colon.underlying
         let period = ASCII.Code.period.underlying
 
-        var compression: Bytes.Index? = nil
-        var lastColon: Bytes.Index? = nil
+        var compression: Int? = nil
+        var lastColon: Int? = nil
         var hasPeriod = false
-        var previousColon: Bytes.Index? = nil
-        var index = bytes.startIndex
-        while index != bytes.endIndex {
-            let byte = bytes[index].bitPattern
-            if byte == colon {
-                if let previous = previousColon {
-                    if compression != nil {
-                        throw Error.multipleCompressions(input())
-                    }
-                    compression = previous
+        var followsColon = false
+        var isCompressedAgain = false
+        var union: UInt8 = 0
+        var length = 0
+        for byte in bytes {
+            union |= byte.bitPattern
+            if byte.bitPattern == colon {
+                if followsColon {
+                    if compression == nil { compression = lastColon } else { isCompressedAgain = true }
                 }
-                previousColon = index
-                lastColon = index
+                lastColon = length
+                followsColon = true
             } else {
-                previousColon = nil
-                if byte == period { hasPeriod = true }
+                followsColon = false
+                if byte.bitPattern == period { hasPeriod = true }
             }
-            index = bytes.index(after: index)
+            length += 1
+        }
+        guard union < 0x80 else { throw Error.invalidFormat(input()) }
+        guard !isCompressedAgain else { throw Error.multipleCompressions(input()) }
+
+        func value(_ field: Field) throws(Error) -> UInt16 {
+            guard field.count > 0, field.radix == 16 || field.count <= 3 else {
+                throw Error.invalidFormat(input())
+            }
+            guard field.count <= 4 else { throw Error.invalidSegment(text(field)) }
+            if let code = field.invalid { throw Error.invalidCharacter(input(), code: code) }
+            guard field.radix == 16 || field.value <= 255 else {
+                throw Error.invalidSegment(text(field))
+            }
+            return field.value
         }
 
-        func invalidCharacter(_ byte: Byte) -> IETF.RFC.`4291`.IPv6.Address.Error {
-            .invalidCharacter(input(), code: ASCII.Code(unchecked: byte))
-        }
-
-        func groups(_ range: Range<Bytes.Index>, into result: inout Groups) throws(Error) {
-            var start = range.lowerBound
-            var cursor = range.lowerBound
-            while true {
-                let end = cursor == range.upperBound
-                if end || bytes[cursor].bitPattern == colon {
-                    let part = start..<cursor
-                    guard !part.isEmpty else { throw Error.invalidFormat(input()) }
-                    guard bytes.distance(from: part.lowerBound, to: part.upperBound) <= 4 else {
-                        throw Error.invalidSegment(text(part))
+        func groups(
+            from start: Int,
+            to end: Int,
+            separator: UInt8,
+            radix: UInt16,
+            compression: Int?,
+            before: inout Groups
+        ) throws(Error) -> Groups {
+            var result = Groups()
+            var field = Field(start: start, radix: radix)
+            var position = 0
+            for byte in bytes {
+                if position >= end { break }
+                if position >= field.start {
+                    if byte.bitPattern != separator {
+                        field.append(byte)
+                    } else if position != compression {
+                        result.append(try value(field))
+                        field = Field(start: position &+ 1, radix: radix)
+                    } else {
+                        if position > 0 { result.append(try value(field)) }
+                        before = result
+                        result = Groups()
+                        field = Field(start: position &+ 2, radix: radix)
                     }
-                    var value: UInt16 = 0
-                    for byte in bytes[part] {
-                        guard let nibble = ASCII.Hexadecimal.value(ASCII.Code(unchecked: byte)) else {
-                            throw invalidCharacter(byte)
-                        }
-                        value = value * 16 + UInt16(nibble)
-                    }
-                    result.append(value)
-                    if end { return }
-                    start = bytes.index(after: cursor)
                 }
-                cursor = bytes.index(after: cursor)
+                position += 1
             }
-        }
-
-        var tail = Groups()
-        var hexEnd = bytes.endIndex
-        if hasPeriod {
-            guard let lastColon else { throw Error.invalidFormat(input()) }
-            var octets = Groups()
-            var start = bytes.index(after: lastColon)
-            var cursor = start
-            while true {
-                let end = cursor == bytes.endIndex
-                if end || bytes[cursor].bitPattern == period {
-                    let part = start..<cursor
-                    guard !part.isEmpty, bytes.distance(from: part.lowerBound, to: part.upperBound) <= 3 else {
-                        throw Error.invalidFormat(input())
-                    }
-                    var value: UInt16 = 0
-                    for byte in bytes[part] {
-                        guard let digit = ASCII.Hexadecimal.value(ASCII.Code(unchecked: byte)), digit <= 9 else {
-                            throw invalidCharacter(byte)
-                        }
-                        value = value * 10 + UInt16(digit)
-                    }
-                    guard value <= 255 else { throw Error.invalidSegment(text(part)) }
-                    octets.append(value)
-                    if end { break }
-                    start = bytes.index(after: cursor)
-                }
-                cursor = bytes.index(after: cursor)
-            }
-            guard octets.count == 4 else { throw Error.invalidFormat(input()) }
-            tail.append((octets.values[0] << 8) | octets.values[1])
-            tail.append((octets.values[2] << 8) | octets.values[3])
-            hexEnd = lastColon
+            if field.count > 0 || field.start &- 2 != compression { result.append(try value(field)) }
+            return result
         }
 
         var segments = Groups()
-        if let compression {
-            var before = Groups()
-            var after = Groups()
-            if bytes.startIndex < compression {
-                try groups(bytes.startIndex..<compression, into: &before)
-            }
-            let afterStart = Swift::min(bytes.index(compression, offsetBy: 2), hexEnd)
-            if afterStart < hexEnd {
-                try groups(afterStart..<hexEnd, into: &after)
-            }
-            let zeros = 8 - (before.count + after.count + tail.count)
-            guard zeros > 0 else { throw Error.tooManySegments(input()) }
-            segments.append(contentsOf: before)
-            for _ in 0..<zeros { segments.append(0) }
-            segments.append(contentsOf: after)
-        } else {
-            try groups(bytes.startIndex..<hexEnd, into: &segments)
+        var tail = Groups()
+        var end = length
+        if hasPeriod {
+            guard let lastColon else { throw Error.invalidFormat(input()) }
+            let octets = try groups(
+                from: lastColon &+ 1,
+                to: length,
+                separator: period,
+                radix: 10,
+                compression: nil,
+                before: &segments
+            )
+            guard octets.count == 4 else { throw Error.invalidFormat(input()) }
+            tail.append((octets.values[0] << 8) | octets.values[1])
+            tail.append((octets.values[2] << 8) | octets.values[3])
+            end = lastColon
         }
+
+        let after = try groups(
+            from: 0,
+            to: end,
+            separator: colon,
+            radix: 16,
+            compression: compression,
+            before: &segments
+        )
+        if compression != nil {
+            let zeros = 8 &- (segments.count &+ after.count &+ tail.count)
+            guard zeros > 0 else { throw Error.tooManySegments(input()) }
+            for _ in 0..<zeros { segments.append(0) }
+        }
+        segments.append(contentsOf: after)
         segments.append(contentsOf: tail)
 
         guard segments.count >= 8 else { throw Error.tooFewSegments(input()) }

@@ -1,3 +1,4 @@
+import ASCII
 import Byte
 import IETF_RFC_4291
 import Testing
@@ -52,6 +53,18 @@ extension `RFC 4291 Tests`.`Address Tests` {
         #expect(IETF.RFC.`4291`.IPv6.Address.unspecified < IETF.RFC.`4291`.IPv6.Address.loopback)
         #expect(IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1) < IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db9, 0, 0, 0, 0, 0, 0))
         #expect(IETF.RFC.`4291`.IPv6.Address(0xfe80, 0, 0, 0, 0, 0, 0, 1) > IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1))
+    }
+
+    @Test(arguments: 0..<8)
+    func `the first group that differs decides the order, whatever follows it`(position: Int) {
+        func address(_ value: UInt16, then rest: UInt16) -> IETF.RFC.`4291`.IPv6.Address {
+            let g = (0..<8).map { $0 < position ? 7 : $0 == position ? value : rest }
+            return IETF.RFC.`4291`.IPv6.Address(g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7])
+        }
+        #expect(address(1, then: 9) < address(2, then: 0))
+        #expect(!(address(2, then: 0) < address(1, then: 9)))
+        #expect(!(address(1, then: 9) < address(1, then: 9)))
+        #expect(address(1, then: 9) != address(2, then: 9))
     }
 }
 
@@ -153,6 +166,15 @@ extension `RFC 4291 Tests`.`Text Grammar Tests` {
     }
 
     @Test
+    func `a trailing colon is refused after ::, too`() {
+        for text in ["::1:", "1::2:", "2001:db8::7:bf2e:"] {
+            #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidFormat(text)) {
+                try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: text))
+            }
+        }
+    }
+
+    @Test
     func `:: must stand for at least one group of zeros`() {
         #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.tooManySegments("1::2:3:4:5:6:7:8")) {
             try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "1::2:3:4:5:6:7:8"))
@@ -172,6 +194,47 @@ extension `RFC 4291 Tests`.`Text Grammar Tests` {
         }
         #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidSegment("12345")) {
             try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "12345::1"))
+        }
+    }
+
+    @Test
+    func `text outside ASCII is refused as a whole`() {
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidFormat("2001:db8::\u{e9}")) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "2001:db8::\u{e9}"))
+        }
+    }
+
+    @Test
+    func `the first character that is no hexadecimal digit is named`() {
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidCharacter("2001:dxy8::1", code: .x)) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "2001:dxy8::1"))
+        }
+    }
+
+    @Test
+    func `an oversized segment after :: is quoted alone`() {
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidSegment("98765")) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "1:2::3:98765:4"))
+        }
+    }
+
+    @Test
+    func `the largest group of either case validates`() throws {
+        #expect(try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "ffff::FFFF")) == IETF.RFC.`4291`.IPv6.Address(0xffff, 0, 0, 0, 0, 0, 0, 0xffff))
+    }
+
+    @Test
+    func `:: may stand for exactly one group`() throws {
+        #expect(try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "1:2:3::5:6:7:8")) == IETF.RFC.`4291`.IPv6.Address(1, 2, 3, 0, 5, 6, 7, 8))
+    }
+
+    @Test
+    func `far more groups than an address has are refused`() {
+        let groups = Array(repeating: "1", count: 40).joined(separator: ":")
+        for text in [groups, "::" + groups, groups + "::", groups + "::" + groups] {
+            #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.tooManySegments(text)) {
+                try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: text))
+            }
         }
     }
 }
@@ -199,6 +262,27 @@ extension `RFC 4291 Tests`.`IPv4 Mixed Grammar Tests` {
             #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.self, "\(text)") {
                 try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: text))
             }
+        }
+    }
+
+    @Test
+    func `each octet of the IPv4 tail runs from 0 to 255`() throws {
+        #expect(try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "::255.0.255.0")) == IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 0, 0, 0, 0xff00, 0xff00))
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidSegment("256")) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "::1.256.0.1"))
+        }
+    }
+
+    @Test
+    func `an IPv4 tail names its fault`() {
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidFormat("::1.0255.0.1")) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "::1.0255.0.1"))
+        }
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidCharacter("::1.a.0.1", code: .a)) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "::1.a.0.1"))
+        }
+        #expect(throws: IETF.RFC.`4291`.IPv6.Address.Error.invalidFormat("1.2.3.4")) {
+            try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "1.2.3.4"))
         }
     }
 }
@@ -280,6 +364,27 @@ extension `RFC 4291 Tests`.`Prefix Tests` {
         #expect(IETF.RFC.`4291`.IPv6.Prefix.Length(above) == nil)
         #expect(IETF.RFC.`4291`.IPv6.Prefix.Length(top)?.bits == 128)
     }
+
+    @Test
+    func `a prefix length of any integer type is refused when it is out of range`() {
+        #expect(IETF.RFC.`4291`.IPv6.Prefix.Length(UInt64.max) == nil)
+        #expect(IETF.RFC.`4291`.IPv6.Prefix.Length(Int8(-1)) == nil)
+        #expect(IETF.RFC.`4291`.IPv6.Prefix.Length(256 as Int) == nil)
+    }
+
+    @Test
+    func `the literal 128 is a prefix length`() {
+        #expect((128 as IETF.RFC.`4291`.IPv6.Prefix.Length).bits == 128)
+    }
+
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `the literal 129 stops the process`() async {
+            await #expect(processExitsWith: .failure) {
+                _ = IETF.RFC.`4291`.IPv6.Prefix.Length(integerLiteral: 129)
+            }
+        }
+    #endif
 }
 
 extension `RFC 4291 Tests` {
@@ -309,5 +414,22 @@ extension `RFC 4291 Tests`.`Description Tests` {
     @Test
     func `a single zero field is not compressed`() {
         #expect(IETF.RFC.`4291`.IPv6.Address(0x2001, 0xdb8, 0, 1, 1, 1, 1, 1).description == "2001:db8:0:1:1:1:1:1")
+    }
+
+    @Test
+    func `an address without a run of zeros is written in full, without leading zeros`() {
+        #expect(IETF.RFC.`4291`.IPv6.Address(0, 0x0db8, 0, 0xffff, 0, 1, 0, 0x10).description == "0:db8:0:ffff:0:1:0:10")
+    }
+
+    @Test
+    func `a run of two zeros at the start or in the middle is compressed`() {
+        #expect(IETF.RFC.`4291`.IPv6.Address(0, 0, 1, 2, 3, 4, 5, 6).description == "::1:2:3:4:5:6")
+        #expect(IETF.RFC.`4291`.IPv6.Address(1, 2, 3, 0, 0, 4, 5, 6).description == "1:2:3::4:5:6")
+    }
+
+    @Test
+    func `a later run of zeros is compressed only when it is longer`() {
+        #expect(IETF.RFC.`4291`.IPv6.Address(0, 0, 1, 0, 0, 0, 2, 0).description == "0:0:1::2:0")
+        #expect(IETF.RFC.`4291`.IPv6.Address(0, 0, 0, 1, 2, 0, 0, 0).description == "::1:2:0:0:0")
     }
 }

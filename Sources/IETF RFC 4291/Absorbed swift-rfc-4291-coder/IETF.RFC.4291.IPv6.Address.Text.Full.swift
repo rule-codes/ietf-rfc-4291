@@ -33,11 +33,7 @@
                 var shift: UInt16 = 12
                 while true {
                     let nibble = UInt8((segment >> shift) & 0xF)
-                    let code =
-                        nibble < 10
-                        ? ASCII.Code(ASCII.Code.`0`.underlying &+ nibble)
-                        : ASCII.Code(ASCII.Code.a.underlying &+ (nibble &- 10))
-                    append(code)
+                    if let code = ASCII.Hexadecimal.code(nibble, case: .lower) { append(code) }
                     if shift == 0 { break }
                     shift &-= 4
                 }

@@ -30,14 +30,9 @@
                     input.seek(to: mark)
                     break
                 }
-                if overflow.isEmpty && run.count < IETF.RFC.`4291`.IPv6.Address.Text.Run.capacity {
-                    run.append(byte)
-                } else {
-                    if overflow.isEmpty {
-                        overflow.append(contentsOf: run)
-                    }
-                    overflow.append(byte)
-                }
+                guard !run.append(byte) else { continue }
+                if overflow.isEmpty { overflow.append(contentsOf: run) }
+                overflow.append(byte)
             }
 
             do throws(Failure) {
