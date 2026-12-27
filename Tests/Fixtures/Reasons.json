@@ -1,23 +1,30 @@
 [
   {
     "place": "Sources/IETF RFC 4291/Absorbed swift-rfc-4291-coder/IETF.RFC.4291.IPv6.Address+Binary.swift parse index",
-    "digest": "6d403635b2b616f0-3da1c0b90e683a5c",
+    "digest": "6d403635b2b616f0-42fcc76070b23ba9",
     "claim": "safe",
     "reason": "guard source.count >= 16 in the same function throws for a shorter source, and source is not written between that guard and removeFirst(16), so there are always sixteen elements to remove.",
     "writer": 9657
   },
   {
     "place": "Sources/IETF RFC 4291/Absorbed swift-rfc-4291-coder/IETF.RFC.4291.IPv6.Address.Text.Run.swift subscript index",
-    "digest": "f65c28c0460ec2dd-50d9cca1ec360c5f",
+    "digest": "f65c28c0460ec2dd-07fb3f71adc9f754",
     "claim": "safe",
     "reason": "Run is not public. Its only reader is the coder's parse, which hands it on to be walked from startIndex, 0, up to endIndex, count. append(_:) alone writes count, and its guard count < 45 keeps it at most the 45 elements of storage.",
     "writer": 9657
   },
   {
     "place": "Sources/IETF RFC 4291/IETF.RFC.4291.IPv6.Address.Field.swift append call",
-    "digest": "628f96d391f3ff7c-01a76e23e3bcf1e7",
+    "digest": "628f96d391f3ff7c-fc63158139839cce",
     "claim": "safe",
     "reason": "byte.bitPattern & 0x7F in the argument is at most 0x7F, and ASCII.Code accepts every value below 0x80.",
+    "writer": 9657
+  },
+  {
+    "place": "Sources/IETF RFC 4291/IETF.RFC.4291.IPv6.Address.swift init precondition",
+    "digest": "56508afff5e793cd-028139fee83a4cb4",
+    "claim": "safe",
+    "reason": "field.start is never negative: each Field of this initializer starts at 0, at lastColon &+ 1, at position &+ 1 or at position &+ 2, and position and length only count up from 0, one for each byte. A walk with offsets that needs no reason made the error of an oversized segment 10 allocations instead of 2.",
     "writer": 9657
   },
   {
