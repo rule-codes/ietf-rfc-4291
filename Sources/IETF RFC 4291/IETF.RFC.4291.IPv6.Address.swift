@@ -84,9 +84,7 @@ extension IETF.RFC.`4291`.IPv6.Address {
 
         func text(_ field: Field) -> String {
             String(
-                decoding: bytes.enumerated().lazy
-                    .filter({ $0.offset >= field.start && $0.offset < field.start &+ field.count })
-                    .map({ $0.element.bitPattern }),
+                decoding: bytes.dropFirst(field.start).prefix(field.count).lazy.map({ $0.bitPattern }),
                 as: UTF8.self
             )
         }
