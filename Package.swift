@@ -56,6 +56,7 @@ let package = Package(
             ]
         ),
         .package(url: "https://github.com/rule-codes/serializer", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -110,6 +111,7 @@ let package = Package(
                     condition: .when(traits: ["Coder"])
                 ),
                 .product(name: "Binary", package: "binary", condition: .when(traits: ["Coder"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

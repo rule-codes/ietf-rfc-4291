@@ -1,6 +1,7 @@
 import ASCII
 import Byte
 import IETF_RFC_4291
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `RFC 4291 Tests` {}
@@ -378,7 +379,7 @@ extension `RFC 4291 Tests`.`Prefix Tests` {
     }
 
     #if os(macOS) || os(Linux) || os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the literal 129 stops the process`() async {
             await #expect(processExitsWith: .failure) {
                 _ = IETF.RFC.`4291`.IPv6.Prefix.Length(integerLiteral: 129)
