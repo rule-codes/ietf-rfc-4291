@@ -110,7 +110,7 @@
         func `the loopback address is sixteen octets ending in one`() {
             let octets = [Byte](IETF.RFC.`4291`.IPv6.Address.loopback)
             #expect(octets.count == 16)
-            #expect(octets == ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] as [UInt8]).map(Byte.init(bitPattern:)))
+            #expect(octets == [Byte](bitPatterns: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]))
         }
 
         @Test
@@ -213,7 +213,7 @@
 
         @Test
         func `an address reads from its compressed text`() throws {
-            #expect(try IETF.RFC.`4291`.IPv6.Address(ascii: [Byte](utf8: "2001:db8::1")) == IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1))
+            #expect(try IETF.RFC.`4291`.IPv6.Address(ascii: "2001:db8::1") == IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1))
         }
 
         @Test

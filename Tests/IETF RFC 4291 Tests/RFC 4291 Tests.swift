@@ -292,7 +292,7 @@ extension `RFC 4291 Tests`.`Octet Tests` {
 
     @Test
     func `sixteen network-order octets validate to segments`() throws {
-        let octets: [Byte] = ([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] as [UInt8]).map(Byte.init(bitPattern:))
+        let octets: [Byte] = [Byte](bitPatterns: [0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
         #expect(try IETF.RFC.`4291`.IPv6.Address(binary: octets) == IETF.RFC.`4291`.IPv6.Address(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1))
     }
 

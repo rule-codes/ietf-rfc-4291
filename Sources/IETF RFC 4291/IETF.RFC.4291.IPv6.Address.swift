@@ -79,14 +79,11 @@ extension IETF.RFC.`4291`.IPv6.Address {
         guard !bytes.isEmpty else { throw Error.empty }
 
         func input() -> String {
-            String(decoding: bytes.lazy.map({ $0.bitPattern }), as: UTF8.self)
+            String(decoding: bytes, as: UTF8.self)
         }
 
         func text(_ field: Field) -> String {
-            String(
-                decoding: bytes.dropFirst(field.start).prefix(field.count).lazy.map({ $0.bitPattern }),
-                as: UTF8.self
-            )
+            String(decoding: bytes.dropFirst(field.start).prefix(field.count), as: UTF8.self)
         }
 
         let colon = ASCII.Code.colon.underlying
